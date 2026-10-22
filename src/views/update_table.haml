@@ -1,0 +1,22 @@
+%main
+	Editing Table:
+	&= name
+
+	%form#update-table-form{ method: 'post' }
+
+		%label
+			Name
+			%input#table-name{ value: name, autocomplete: 'off' }(required)
+
+		#colspecs<
+			- origin.each_with_index do |colspec, ord|
+				!= haml :colspec_update, locals: {ord:}.merge(colspec)
+
+		%button#new-col{ type: 'button' } New Column
+		%button{ type: 'button' } Revert
+		%button{ type: 'submit' } Cancel
+		%button{ type: 'submit', name: 'confirm' } Apply
+
+%script{ src: '/update_table.js' }
+
+!= haml :colspec_new

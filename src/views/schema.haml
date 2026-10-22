@@ -1,6 +1,8 @@
-%h2 My tables:
-%ul
-	- DB.table_names.each do |name|
-		%li
-			%a{href: "/table/#{name}"}
-				&= SafeString.lower(name)
+%main
+	%h2 My tables:
+	%ul
+		-# TODO: Mayhaps I should use dependency injection here.
+		- Database.table_names.each do |name|
+			%li
+				%a{ href: "/table/#{URIPathSegment.quote name}" }
+					&= name

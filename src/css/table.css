@@ -1,0 +1,21 @@
+table { border-collapse: collapse; }
+th, td { border: 1px solid black; }
+td > * { border: none; }
+
+.placeholder, .colspec {
+	display: inline-block;
+}
+
+.spec > input {
+	field-sizing: content;
+}
+
+.placeholder, .colspec {
+	border: 1px solid black;
+	vertical-align: top;
+}
+
+.colspec > span {
+/*	width: 100%;*/
+	text-align: center;
+}

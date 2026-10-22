@@ -1,7 +1,18 @@
+# encoding: ASCII-8BIT
+
 require 'sinatra'
 require 'coffee-script'
 
-require_relative 'database'
+## I'm disabling this protection in order to allow percent-encoded slashes/dots/backslashes in paths. I don't think I am
+## using paths in such a way that this would cause problems. When I dequote URI path segments, it is generally not for
+## using them as file paths, but rather for transquoting them to database-safe strings, which are already very
+## aggressively sanitized.
+set :protection, except: :path_traversal
+
+require_relative 'db-core'
+require_relative 'uri-path-segment'
+
+Database.init
 
 ## render the list of tables
 get '/' do
@@ -14,34 +25,56 @@ get '/new' do
 end
 
 post '/new' do
-	name = SafeString.lift(params[:name])
+	name = params[:name]
 	columns = Hash.new { |hash, key| hash[key] = {} }
 	params.each_pair do |key, val|
 		case key
 		when /\Acol-([0-9]+)-name\z/
-			columns[$1.to_i][:name] = SafeString.lift(val)
+			columns[$1.to_i][:name] = val
 		when /\Acol-([0-9]+)-type\z/
 			columns[$1.to_i][:type] = val
 		end
 	end
-	DB.create_table(name, columns.values)
+	Database.create_table(name, columns.values)
 	redirect to("/table/#{name}")
 end
 
 ## read table
 get '/table/:name' do |name|
-	data = DB.read_table(name)
-	return 404 if not data
-	haml :read_table, locals: {name: , data: }
+	haml :read_table, locals: {name: , columns: Database.read_columns(name), rows: Database.read_rows(name)}
 end
 
 ## update table
 get '/table/:name/edit' do |name|
-	haml :blank
+	haml :update_table, locals: {
+		name: ,		origin: Database.read_columns(name)
+	}
 end
 
 post '/table/:name/edit' do |name|
-	haml :blank
+	delta = {}
+	delta[:name] = params['table_name'] if params.has_key? 'table_name'
+	delta[:columns] = Hash.new { |hash, key| hash[key] = {} }
+	params.each_pair do |param, value|
+		match = param.match(/\Acol(?<ord>[0-9]+)_(?<key>original_ord|name|type)\z/)
+		next if match.nil?
+		case match[:key]
+		when 'original_ord'
+			next if not value.match?(/\A[0-9]+\z/)
+			value = value.to_i
+		when 'type'
+			value = Database::Types.keys.find { _1.to_s == value }
+			next if value.nil?
+		end
+		delta[ :columns ][ match[:ord].to_i ][ match[:key].to_sym ] = value
+	end
+	## TODO: There might be a nicer way to generate this array. It feels like there should be.
+	delta[:columns] = delta[:columns].keys.sort.map { delta[:columns][_1] }
+
+	## TODO: It would probably be a good idea to do some interrogation (and possibly some cleanup) on the final `delta`
+	## hash so as to prevent invalid hashes from getting passed to `Database::update_table`.
+	Database.update_table(name, delta)
+	redirect to('/table/%s' % name)
 end
 
 ## destroy table
@@ -51,7 +84,7 @@ end
 
 post '/table/:name/delete' do |name|
 	if params.has_key? 'confirmed'
-		DB.destroy_table(name)
+		Database.destroy_table(name)
 		redirect to('/')
 	else
 		redirect to('/table/%s' % name)
@@ -60,13 +93,13 @@ end
 
 ## create entry
 get '/table/:name/new' do |name|
-	columns = DB.read_table_columns(name)
+	columns = Database.read_table_columns(name)
 	return 404 if not columns
 	haml :create_entry, locals: {name: , columns: }
 end
 
 post '/table/:name/new' do |name|
-	DB.create_row(name, params.except(:name).transform_keys {_1.delete_prefix 'entry-'} )
+	Database.create_row(name, params.except(:name).transform_keys {_1.delete_prefix 'entry-'} )
 	redirect to('/table/%s' % name)
 end
 
@@ -88,6 +121,8 @@ post '/table/:name/entry/:id/delete' do |name, id|
 	haml :blank
 end
 
+
+
 get '/:name.js' do |base_name|
 	coffee_name = "coffeescript/#{base_name}.coffee"
 	return 404 if not File.exist? coffee_name
@@ -97,4 +132,11 @@ get '/:name.js' do |base_name|
 	js_code = CoffeeScript.compile File.read(coffee_name)
 	File.write js_name, js_code
 	js_code
+end
+
+get '/:name.css' do |base_name|
+	path = "css/#{base_name}.css"
+	return 404 if not File.exist? path
+	content_type 'text/css'
+	File.read path
 end

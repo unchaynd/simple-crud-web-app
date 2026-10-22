@@ -1,0 +1,20 @@
+.colspec>
+
+	%button.permute-left{ type: 'button' }><
+		%i.bi.bi-arrow-bar-left
+	%button.permute-right{ type: 'button' }><
+		%i.bi.bi-arrow-bar-right
+	%button.revert{ type: 'button' }><
+		%i.bi.bi-arrow-counterclockwise
+	%label><
+		%input.remove{ type: 'checkbox' }(switch)><
+		%i.bi.bi-trash3
+		Delete
+	%br
+	.spec
+		%input.original-ord{ type: 'hidden', value: ord }
+		%input.name{ value: name }
+		%br
+		%select.type
+			- Database::Types.each_pair do |symbol, string|
+				%option{ value: symbol, selected: symbol == type }&= string

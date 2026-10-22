@@ -2,13 +2,25 @@
 %html{lang: 'en'}
 	%head
 		%title Julian's Database Manager
-		!= haml :external_dependencies
+		!= haml :fetch_jquery
+		!= haml :fetch_jquery_ui
+		!= haml :fetch_bootstrap_js
+		!= haml :fetch_bootstrap_css
+		!= haml :fetch_bootstrap_table_js
+		!= haml :fetch_bootstrap_table_css
+		!= haml :fetch_bootstrap_icons_css
+		%script{ src:
+			'https://cdn.jsdelivr.net/gh/egorshar/jquery-ui-sortable-animation@master/jquery.ui.sortable-animation.js'
+		}
+
+		%link{ rel: 'stylesheet', href: '/table.css' }
+
 	%body
 		%header
 			%h1 Julian's Database Manager
 			%nav
 				%a{href: '/'} Home
 				%a{href: '/new'} Create New Table
-		%main
-			!= yield
+
+		!= yield
 

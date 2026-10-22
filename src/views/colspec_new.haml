@@ -1,0 +1,16 @@
+.colspec#new-colspec(hidden inert)>
+	%button.permute-left{ type: 'button' }><
+		%i.bi.bi-arrow-bar-left
+	%button.permute-right{ type: 'button' }><
+		%i.bi.bi-arrow-bar-right
+	%button.revert{ type: 'button' }><
+		%i.bi.bi-arrow-counterclockwise
+	%button.discard{ type: 'button' }><
+		%i.bi.bi-trash3
+	%br
+	.spec
+		%input.name><
+		%br
+		%select.type><
+			- Database::Types.each_pair do |symbol, string|
+				%option{ value: symbol }&= string
