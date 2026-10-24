@@ -9,10 +9,12 @@ require 'coffee-script'
 ## aggressively sanitized.
 set :protection, except: :path_traversal
 
-require_relative 'db-core'
-require_relative 'uri-path-segment'
+RootDir = File.realpath('%s/..' % __dir__)
 
-Database.init
+require_relative 'db-server-interface/core'
+Database.startup
+
+require_relative 'uri-path-segment'
 
 ## render the list of tables
 get '/' do

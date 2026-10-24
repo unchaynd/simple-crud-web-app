@@ -12,7 +12,7 @@ def define_quoting_scheme(to_quote: , to_dequote: )
 		end
 
 		core = -> { _1.b.gsub(regexp, &gsub_proc) }
-		func_proc = -> { _1.instance_of?(Symbol) ? core[_1.to_s].to_sym : core[_1] }
+		func_proc = -> { _1.instance_of?(Symbol) ? core[_1.name].to_sym : core[_1] }
 
 		define_method(func_name, &func_proc)
 		func_method = if self.kind_of? Module
