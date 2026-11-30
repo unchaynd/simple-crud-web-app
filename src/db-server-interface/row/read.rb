@@ -1,2 +1,3 @@
-module Database; class << self
+module Database
+class << self
 end; end

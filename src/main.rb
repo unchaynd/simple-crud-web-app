@@ -11,6 +11,7 @@ set :protection, except: :path_traversal
 
 RootDir = File.realpath('%s/..' % __dir__)
 
+require_relative 'string'
 require_relative 'db-server-interface/core'
 Database.startup
 

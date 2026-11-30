@@ -1,9 +1,15 @@
-module Database; class << self
+module Database
+class << self
 
-	def self.destroy_table(tname)
-		tname = quote tname
-		Proxy.delete from: Schema, where: '%s IS %s' % [Proxy.id('name'), Proxy.literal(tname)]
-		Proxy.drop_table tname
+	#	destroy_table(name)
+	#		Description: obliviates a table
+	#		Returns: nil
+	#		Parameters:
+	#			name : <symbol> -- the name of the obliviand table
+
+	def destroy_table name
+		Proxy.delete from: Schema, where: ['%s IS %s', :name, name]
+		Proxy.drop_table name
 		nil
 	end
 

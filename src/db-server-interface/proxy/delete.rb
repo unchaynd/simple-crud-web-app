@@ -1,11 +1,20 @@
 module Database::Proxy
 class << self
 
-	## Usage:
-	## from : <symbol> -- the name of the operand table
-	## [where] : <`#to_s` returns a valid SQLite3 expression> -- the content of the `WHERE` clause
+	#	delete(from:, where: nil)
+	#		Description: this method is an abstraction of the SQLite3 `DELETE` statement; as yet, it does not support
+	#			all forms of the statement
+	#		Returns: nil
+	#		Parameters:
+	#			from : <symbol> -- the name of the operand table
+	#			where : <string-convertible> -- the content of the `WHERE` clause
+
 	def delete(from:, where: nil)
-		execute 'DELETE FROM %s%s;' % [ token(from), (' WHERE %s' % where if where) ]
+		execute 'DELETE FROM %s%s;' % [
+			token(from),
+			(' WHERE %s' % where unless where.nil?)
+		]
+		nil
 	end
 
 end; end

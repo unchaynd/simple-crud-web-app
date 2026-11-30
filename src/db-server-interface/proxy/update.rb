@@ -1,2 +1,3 @@
-module Database::Proxy; class << self
+module Database::Proxy
+class << self
 end; end
