@@ -11,7 +11,7 @@ class << self
 	#			in_table : <symbol> -- the unquoted name of the operand table
 
 	def create_row row, in_table:
-		Proxy.insert into: quote(in_table), (row.transform_keys { quote it })
+		Proxy.insert into: in_table, row
 		nil
 	end
 

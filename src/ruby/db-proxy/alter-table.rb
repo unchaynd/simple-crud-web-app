@@ -1,3 +1,5 @@
+# encoding: ASCII-8BIT
+
 module Database::Proxy
 class << self
 
@@ -21,24 +23,29 @@ class << self
 
 	def alter_table table_name, **args
 		execute 'ALTER TABLE %s %s;' % [
-			token(table_name),
+			value(table_name),
 
 			if args.has_key? :rename_to
-				'RENAME TO %s' % token(args[:rename_to])
+				'RENAME TO %s' % value(args[:rename_to])
 
 			elsif args.has_key? :rename_column
-				'RENAME COLUMN %s TO %s' % token_map(args.values_at(:rename_column, :to))
+				'RENAME COLUMN %s TO %s' % value_map(args.values_at(:rename_column, :to))
 
 			elsif args.has_key? :add_column
 				'ADD COLUMN %s %s' % [
-					token(args[:add_column]),
-					args.has_key?(:type) ? args[:type] : 'TEXT'
+					value(args[:add_column]),
+					if args.has_key? :type
+						args[:type]
+					else
+						'TEXT'
+					end
 				]
 
 			elsif args.has_key? :drop_column
-				'DROP COLUMN %s' % token(args[:drop_column])
+				'DROP COLUMN %s' % value(args[:drop_column])
 			end
 		]
+
 		nil
 	end
 

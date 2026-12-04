@@ -1,3 +1,5 @@
+# encoding: ASCII-8BIT
+
 module Database::Proxy
 class << self
 
@@ -11,9 +13,10 @@ class << self
 
 	def delete(from:, where: nil)
 		execute 'DELETE FROM %s%s;' % [
-			token(from),
-			(' WHERE %s' % where unless where.nil?)
+			value(from),
+			where&.then { ' WHERE %s' % where }
 		]
+
 		nil
 	end
 

@@ -1,3 +1,5 @@
+# encoding: ASCII-8BIT
+
 module Database::Proxy
 class << self
 
@@ -9,7 +11,7 @@ class << self
 	#			name : <symbol> -- the name of the table to be dropped
 
 	def drop_table name
-		execute 'DROP TABLE %s;' % token(name)
+		execute 'DROP TABLE %s;' % value(name)
 		nil
 	end
 

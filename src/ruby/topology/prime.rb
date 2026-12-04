@@ -1,0 +1,2 @@
+module Prime
+end

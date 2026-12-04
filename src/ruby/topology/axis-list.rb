@@ -1,0 +1,28 @@
+# encoding: ASCII-8BIT
+require_relative 'axis'
+
+class AxisList < Hash
+
+	def initialize(*axes)
+		raise ArgumentError if axes.empty?
+		index = 0
+		axes.each do |axis|
+			raise TypeError if not axis.instance_of? Axis
+			0.upto(index - 1) { |n| raise NameError if axis.name == axes[n].name }
+			index += 1
+			store(axis.name, axis)
+		end
+		freeze
+	end
+
+	def inspect
+		"%p[\n\t%s\n]" % [ self.class, values.map(&:inspect).join(",\n\t") ]
+	end
+
+	def to_s
+		values.map(&:to_s).join(' * ')
+	end
+
+class << self
+	alias [] new
+end; end

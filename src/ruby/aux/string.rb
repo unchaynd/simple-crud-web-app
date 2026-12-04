@@ -17,12 +17,14 @@
 #
 # in their code.
 
-class String
-	def bin
-		encoding == Encoding::BINARY ? self : b
-	end
+module StringBin
+	refine String do
+		def bin
+			encoding == Encoding::BINARY ? self : b
+		end
 
-	def bin!
-		Encoding::BINARY.then { encoding == it ? self : force_encoding it }
+		def bin!
+			Encoding::BINARY.then { encoding == it ? self : force_encoding(it) }
+		end
 	end
 end

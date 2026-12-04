@@ -1,3 +1,5 @@
+# encoding: ASCII-8BIT
+
 module Database::Proxy
 class << self
 
@@ -14,19 +16,23 @@ class << self
 	#			where : <array or string-convertible> -- the content of the `WHERE` clause (TODO: update this part)
 
 	def select(*columns, from:, where: nil)
-
 		execute 'SELECT %s FROM %s%s;' % [
 
-			columns.empty? ? '*' : columns.token_map.list,
-			from.instance_of?(Symbol) ? token(from) : from,
+			if columns.empty?
+				'*'
+			else
+				columns.value_map.join(', ')
+			end,
 
-			if not where.nil?
-				' WHERE %s' % case where
-				when String then where
-				when Array then where.first % token_map(where[1..-1])
-				else token(where)
-				end
-			end
+			if from.instance_of? Symbol
+				value(from)
+			else
+				from
+			end,
+
+			where_clause(where)
+
 		]
 	end
+
 end; end

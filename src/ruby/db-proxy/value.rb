@@ -6,10 +6,10 @@ class << self
 	#	value(object)
 	#		Description: attempts to (non-destructively) convert the argument to a string containing a SQLite3 value (or
 	#				identifier token);
-	#			- an integer is converted to an integer literal token
-	#			- a finite float is converted to a floating-point literal token; other floats trigger an ArgumentError
-	#			- a string is converted to a string literal token
-	#			- a `SQLite3::Blob` is converted to a blob literal token
+	#			- an integer is converted to an integer literal
+	#			- a finite float is converted to a floating-point literal; other floats trigger an ArgumentError
+	#			- a string is converted to a string literal
+	#			- a `SQLite3::Blob` is converted to a blob literal
 	#			- `nil` is converted to the `NULL` token
 	#			- a symbol is converted to an identifier token, unless it contains the double quotation mark (0x22) or a
 	#				character that is not an ASCII printable character, in which case an ArgumentError is raised

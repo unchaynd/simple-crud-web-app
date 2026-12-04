@@ -1,3 +1,5 @@
+# encoding: ASCII-8BIT
+
 module Database::Proxy
 class << self
 
@@ -15,9 +17,10 @@ class << self
 		execute 'INSERT INTO %s (%s) VALUES(%s);' % [
 			value(table_name),
 			# TODO: There is probably a more optimal way to generate these two strings
-			value_map(row.keys).list,
-			value_map(row.values).list
+			value_map(row.keys).join(', '),
+			value_map(row.values).join(', ')
 		]
+
 		nil
 	end
 
