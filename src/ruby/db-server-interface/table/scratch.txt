@@ -1,0 +1,26 @@
+	# M(AxisList)a -> (AxisList -> M(AxisList)b) -> M(AxisList)b
+	bind = -> (first_order_function, second_order_function) do
+		-> (first_argument) do
+			first_order_function[first_argument] => {
+				statements_thunk: first_statements_thunk,
+				axis_list: first_axis_list
+			}
+
+			-> (second_argument) do
+				second_order_function[second_argument][first_axis_list] => {
+					statements_thunk: second_statements_thunk,
+					axis_list: second_axis_list
+				}
+				{
+					statements_thunk: -> (space_name) do
+						first_statements_thunk[space_name] + second_statetments_thunk[space_name]
+					end,
+					axis_list: second_axis_list
+				}
+			end
+		end
+	end.curry
+
+	unit = -> (axis_list, x) do
+		{ axis_list:, statements_thunk: Proc::K([]) }
+	end,

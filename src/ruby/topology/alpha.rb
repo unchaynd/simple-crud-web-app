@@ -1,9 +1,8 @@
 # encoding: ASCII-8BIT
 require_relative '../aux/string'
+using StringAux
 
 class Alpha
-	using StringBin
-
 	attr_reader :intern
 
 	def initialize(name)
@@ -39,6 +38,14 @@ class Alpha
 				.to_i(16)
 				.chr(Encoding::BINARY)
 		end
+	end
+
+	def db_string
+		@intern.to_s.bin!
+	end
+
+	def to_sql
+		('"%s"' % db_string).bin!
 	end
 
 class << self

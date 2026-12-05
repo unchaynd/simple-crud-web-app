@@ -1,4 +1,7 @@
 # encoding: ASCII-8BIT
+require_relative '../aux/string'
+using StringAux
+
 require_relative 'axis'
 
 class AxisList < Hash
@@ -6,6 +9,7 @@ class AxisList < Hash
 	def initialize(*axes)
 		raise ArgumentError if axes.empty?
 		index = 0
+		# todo: figure out why past me didn't use #each_with_index here
 		axes.each do |axis|
 			raise TypeError if not axis.instance_of? Axis
 			0.upto(index - 1) { |n| raise NameError if axis.name == axes[n].name }
@@ -21,6 +25,10 @@ class AxisList < Hash
 
 	def to_s
 		values.map(&:to_s).join(' * ')
+	end
+
+	def db_string
+		values.map(&:db_string).as_space_list.bin!
 	end
 
 class << self

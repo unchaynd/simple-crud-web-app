@@ -2,8 +2,6 @@
 
 require 'sqlite3'
 
-# Note to self: The proxy is not responsible for quoting or dequoting identifiers.
-
 module Database::Proxy
 class << self
 
@@ -27,17 +25,20 @@ class << self
 
 	private
 
-	def where_clause(object)
-		object&.then do
-			' WHERE %s' % case it
-			when String
-				it
-			when Array
-				it.first % value_map(it[1..-1])
+	def clause(keyword_str, expr)
+		return '' if expr.nil?
+
+		(' %s %s' % [
+			keyword_str,
+
+			if expr.instance_of? Array
+				format(*expr)
+			elsif expr.instance_of? String
+				expr
 			else
-				value(it)
+				expr.to_s
 			end
-		end
+		]).bin!
 	end
 
 end; end

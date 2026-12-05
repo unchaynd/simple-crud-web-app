@@ -1,23 +1,87 @@
-# TODO/GOTCHA: The current mechanism for avoiding name-trampling when renaming columns makes it so that problems can
-# arise in certain cases where the new name for a column starts with the '^' character. This character is filtered out
-# by the quoting scheme, so, under nominal operation, it shouldn't cause any issues for the end user, but it is
-# something to keep in mind when writing internal code. I'm bitterly frustrated at myself for not being intelligent
-# enough to come up with a better solution within a reasonable timeframe.
+# Note: I know that SQLite3 supports statements with variables/parameters (see page linked below), and one idea for
+# future development of this project would be to make it use that functionality. For right now though, I'm just
+# generating the statements completely on the Ruby side.
+#
+# 	https://www.sqlite.org/lang_expr.html#parameters
 
 module Database
 class << self
 
-	# TODO: I think I could make this a bit less clunky by implementing it as a monad.
-	def change_columns table, **args
-		column_specs = get_column_specs(table)
-		Proxy.immediate_transaction do
-			%i{ delete change rename create permute }.each do |action|
-				next if not args.include? action
-				send :"#{action}_columns", table, args[action], column_specs
-				update_column_specs_in_schema(table, column_specs)
-			end
+	axial_transformations = {
+		remove: -> (list, obliviands) do
+			{
+				axis_list: list - obliviands,
+				alter_table_thunk: -> (space_name) do
+					obliviands.map { 'ALTER TABLE %s DROP COLUMN %s;' % [ space_name.to_sql, it.to_sql ] }.join(' ')
+				end
+			}
+		end,
+
+		transform: -> (list, transformations) do
+			{ axis_list: list | transformations, sql_thunk: nil }
+		end,
+
+		rename: -> (list, changes) do
+			old_names = list.keys
+			{
+				axis_list: list ^ changes,
+				sql_thunk: -> (space_name) do
+					lifted_names = {}
+
+					lifting_statements = old_names.map do |old|
+						lifted_names[old] = '^%s' % old.db_string
+						'ALTER TABLE %s RENAME COLUMN %s TO "%s";' % [
+							space_name.to_sql, old.to_sql, lifted_names[old] ]
+					end
+
+					lowering_statements = lifted_names.map do |old, lifted|
+						'ALTER TABLE %s RENAME COLUMN "%s" TO %s;' % [
+							space_name.to_sql, lifted,
+							name_changes.include?(old) ? name_changes[old].to_sql : old.to_sql ]
+					end
+
+					lifting_statements + lowering_statements
+				end
+			}
+		end,
+
+		add: -> (list, additions) do
+			{
+				axis_list: list + additions,
+				sql_thunk: -> (space_name) do
+					additions.values.map do
+						'ALTER TABLE %s ADD COLUMN %s TEXT;' % [ space_name.to_sql, it.name.to_sql ]
+					end
+				end,
+			}
+		end,
+
+		permute: -> (list, permutation) do
+			{ axis_list: list * permutation, sql_thunk: nil }
 		end
+	}
+
+	define_singleton_method(:transform_space) do |space_name, remove: nil,
+			transform: nil, rename: nil, add: nil, permute: nil|
+
+		axis_list = axis_list_for(space_name)
+		sql_thunk = []
+		axial_transformations.each do |name, function|
+			next if not args.include? name
+			function[axis_list, args[name]] => { axis_list:, alter_table_thunk: }
+			sql_thunk&.then { statements << sqlit }
+		end
+
+		# write schema entry
+
+		return if sql_thunks.empty?
+
+		sql_thunks.map{ it.call(space_name).join(' ') }.flatten.join(' ').then do
+			immediate_transaction { execute it }
+		end
+
 		nil
+
 	end
 
 	def rename_table table, new_name
