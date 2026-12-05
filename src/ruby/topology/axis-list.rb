@@ -31,6 +31,35 @@ class AxisList < Hash
 		values.map(&:db_string).as_space_list.bin!
 	end
 
+	def without names
+		raise TypeError if not names.instance_of? Array
+		remainder = self.names
+		names.each do
+			raise TypeError if not it.instance_of? Alpha
+			raise ArgumentError if not self.include? it
+		end
+		except(*names)
+		
+	end
+
+	def transform(other)
+	end
+
+	def rename(name_changes)
+	end
+
+	def with(other)
+	end
+
+	def *(permutation)
+	end
+
+	alias - without
+	alias | transform
+	alias ^ rename
+	alias + with
+	alias * permute
+
 class << self
 	alias [] new
 end; end

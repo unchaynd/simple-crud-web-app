@@ -1,93 +1,85 @@
-# Note: I know that SQLite3 supports statements with variables/parameters (see page linked below), and one idea for
-# future development of this project would be to make it use that functionality. For right now though, I'm just
-# generating the statements completely on the Ruby side.
-#
-# 	https://www.sqlite.org/lang_expr.html#parameters
+# encoding: ASCII-8BIT
+require_relative '../aux/string'
+using StringAux
 
-module Database
-class << self
+module Database; end
 
-	axial_transformations = {
-		remove: -> (list, obliviands) do
-			{
-				axis_list: list - obliviands,
-				alter_table_thunk: -> (space_name) do
-					obliviands.map { 'ALTER TABLE %s DROP COLUMN %s;' % [ space_name.to_sql, it.to_sql ] }.join(' ')
-				end
-			}
-		end,
+axial_transformations = {
 
-		transform: -> (list, transformations) do
-			{ axis_list: list | transformations, sql_thunk: nil }
-		end,
+	remove: -> (axes, obliviands) do
+		axes -= obliviands
+		{ axes:, new_sql_fragments: obliviands.map{ 'DROP COLUMN %s' % it.to_sql } }
+	end,
 
-		rename: -> (list, changes) do
-			old_names = list.keys
-			{
-				axis_list: list ^ changes,
-				sql_thunk: -> (space_name) do
-					lifted_names = {}
+	transform: -> (axes, transformations) do
+		{ axes: axes | transformations, new_sql_fragments: nil }
+	end,
 
-					lifting_statements = old_names.map do |old|
-						lifted_names[old] = '^%s' % old.db_string
-						'ALTER TABLE %s RENAME COLUMN %s TO "%s";' % [
-							space_name.to_sql, old.to_sql, lifted_names[old] ]
-					end
+	# Note: In many cases it is not necessary to lift all of the names. I don't have time at the moment to devise a
+	# renaming algorithm that employs this fact.
+	rename: -> (axes, changes) do
+		old_names = axes.names
+		axes ^= changes
 
-					lowering_statements = lifted_names.map do |old, lifted|
-						'ALTER TABLE %s RENAME COLUMN "%s" TO %s;' % [
-							space_name.to_sql, lifted,
-							name_changes.include?(old) ? name_changes[old].to_sql : old.to_sql ]
-					end
-
-					lifting_statements + lowering_statements
-				end
-			}
-		end,
-
-		add: -> (list, additions) do
-			{
-				axis_list: list + additions,
-				sql_thunk: -> (space_name) do
-					additions.values.map do
-						'ALTER TABLE %s ADD COLUMN %s TEXT;' % [ space_name.to_sql, it.name.to_sql ]
-					end
-				end,
-			}
-		end,
-
-		permute: -> (list, permutation) do
-			{ axis_list: list * permutation, sql_thunk: nil }
-		end
-	}
-
-	define_singleton_method(:transform_space) do |space_name, remove: nil,
-			transform: nil, rename: nil, add: nil, permute: nil|
-
-		axis_list = axis_list_for(space_name)
-		sql_thunk = []
-		axial_transformations.each do |name, function|
-			next if not args.include? name
-			function[axis_list, args[name]] => { axis_list:, alter_table_thunk: }
-			sql_thunk&.then { statements << sqlit }
+		lifted_names = {}
+		new_sql_fragments = old_names.map do |old|
+			lifted_names[old] = '^%s' % old.db_string
+			'RENAME COLUMN %s TO "%s"' % [ old.to_sql, lifted_names[old] ]
 		end
 
-		# write schema entry
-
-		return if sql_thunks.empty?
-
-		sql_thunks.map{ it.call(space_name).join(' ') }.flatten.join(' ').then do
-			immediate_transaction { execute it }
+		lifted_names.each do |old, lifted|
+			new_sql_fragments << 'RENAME COLUMN "%s" TO %s' % [
+				lifted, (changes.include?(old) ? changes[old] : old).to_sql ]
 		end
 
-		nil
+		{ axes:, new_sql_fragments: }
+	end,
 
+	add: -> (axes, additions) do
+		axes += additions
+		{ axes:, new_sql_fragments: additions.names.map{ 'ADD COLUMN %s TEXT' % it.to_sql } }
+	end,
+
+	permute: -> (axes, permutation) do
+		{axes: axes * permutation, new_sql_fragments: nil}
 	end
 
-	def rename_table table, new_name
-		Proxy.alter_table table, rename_to: new_name
-		Proxy.update Schema, set: { name: new_name }, where: [ '%s IS %s', :name, table ]
-		nil
+}
+
+Database.define_singleton_method :transform_axes do
+		|space_name, remove: nil, transform: nil, rename: nil, add: nil, permute: nil|
+
+	axes = axis_list_for space_name
+	original_hash = axes.hash
+
+	sql_fragments = []
+	axial_transformations.each do |name, function|
+		next if args[name].nil?
+		function[axes, args[name]] => { axes:, new_sql_fragments: }
+		new_sql_fragments&.then { sql_fragments.concat(it) }
 	end
 
-end; end
+	if axes.hash != original_hash
+		execute 'UPDATE %s SET "axes" = %s WHERE "name" IS %s;',
+			SchemaName.to_sql, axes.db_string.to_sql, space_name.to_sql
+	end
+
+	return if sql_fragments.empty?
+	sql_fragments
+		.map{ 'ALTER TABLE %s %s;' % [space_name.to_sql, it] }
+		.join("\n")
+		.then { immediate_transaction { execute it } }
+
+	nil
+end
+
+Database.define_singleton_method :rename_space do |old, new|
+	raise TypeError if not old.instance_of? Alpha
+	raise TypeError if not new.instance_of? Alpha
+	immediate_transaction do
+		execute 'ALTER TABLE %s RENAME TO %s;', old.to_sql, new.to_sql
+		execute 'UPDATE %s SET "name" = %s WHERE "name" IS %s;',
+			SchemaName.to_sql, new.db_string.to_sql, old.db_string.to_sql
+	end
+	nil
+end
