@@ -5,48 +5,30 @@ using StringAux
 class Alpha
 	attr_reader :intern
 
-	def initialize(name)
-		name = case
-		when name.instance_of?(Symbol)
-			name.to_s.bin!
-		when name.instance_of?(String)
-			name.bin
-		else raise TypeError
-		end
+	def initialize name
+		name =
+			if name.instance_of?(Symbol) then name.to_s.bin!
+			elsif name.instance_of?(String) then name.bin
+			else raise TypeError
+			end
 		raise ArgumentError if name.empty?
 
 		@intern = name.gsub(/[^0-9a-zA-Z]/) { '_%.2X' % it.getbyte(0) }.to_sym
 		freeze
 	end
 
-	def hash
-		@intern.hash
-	end
+	undef clone
+	undef dup
 
-	def ==(other)
-		@intern == other.intern
-	end
+	def hash = @intern.hash
+	def ==(other) = @intern == other.intern
 	alias eql? ==
 
-	def inspect
-		'%p[%p]' % [ self.class, to_s ]
-	end
+	def inspect = format('%p[%p]', Alpha, to_s)
+	def to_s = @intern.to_s.bin!.gsub(/_[0-9A-F]{2}/) { it[1..2].to_i(16).chr(Encoding::BINARY) }
 
-	def to_s
-		@intern.to_s.bin!.gsub(/_[0-9A-F]{2}/) do
-			it[1..2]
-				.to_i(16)
-				.chr(Encoding::BINARY)
-		end
-	end
-
-	def db_string
-		@intern.to_s.bin!
-	end
-
-	def to_sql
-		('"%s"' % db_string).bin!
-	end
+	def db_string = @intern.to_s.bin!
+	def to_sql = format('"%s"', db_string).bin!
 
 class << self
 	alias [] new

@@ -24,6 +24,9 @@ Space = ->(name, axes) do
 			define_singleton_method(:to_s) { to_s_str }
 		end
 
+		undef clone
+		undef dup
+
 		define_method(:initialize) do |coords|
 			# There is probably a more optimal way to do the type checking on `coords` here.
 			if not coords.instance_of? Hash

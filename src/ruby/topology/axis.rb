@@ -1,6 +1,6 @@
 # encoding: ASCII-8BIT
 require_relative 'alpha'
-require_relative 'prime'
+require_relative 'prime-type'
 
 require_relative '../aux/string'
 using StringAux
@@ -12,7 +12,7 @@ Axis = Data.define(:name, :type) do
 
 	def initialize(name:, type:)
 		raise TypeError if not name.instance_of? Alpha
-		raise TypeError if not type.instance_of? Prime
+		raise TypeError if not type.instance_of? PrimeType
 		super
 	end
 

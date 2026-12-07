@@ -14,6 +14,9 @@ class AxisList < Hash
 	alias each_axis each_value
 	alias include? has_value?
 
+	undef clone
+	undef dup
+
 	def initialize(*init_axes)
 		raise ArgumentError if init_axes.empty?
 		init_axes.each do
@@ -46,7 +49,7 @@ class AxisList < Hash
 	def concatenated_with(other) = AxisList[ *axes, *other.axes ]
 	alias + concatenated_with
 
-	def permuted_with(prm) = AxisList[ *(0...self.size).map{ |i| axes[prm[i]] } ]
+	def permuted_with(perm) = AxisList[ *(0...self.size).map{ |i| axes[perm[i]] } ]
 	alias * permuted_with
 
 class << self

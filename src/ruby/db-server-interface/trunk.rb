@@ -3,7 +3,8 @@
 require_relative '../quoting-scheme'
 
 module Database
-	Schema = -'[tables]'
+
+	SchemaName = -'[tables]'
 
 	Types = {
 		bool: -'Boolean', color: -'Color', int: -'Integer', real: -'Real Number', string: -'Text',
