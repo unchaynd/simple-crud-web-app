@@ -7,17 +7,17 @@
 #
 #
 #                         object                   encode               `Literal`
-#                      that `encode`⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯→ Ruby
+#                      that `encode` -----------------------------------> Ruby
 #                         accepts                                        object  
-#                            ↑                                             ⏐
-#                            ⏐                                             ⏐
-#                            ⏐                                             ⏐
-#                     decode ⏐                                             ⏐ <store to database>              
-#                            ⏐                                             ⏐
-#                            ⏐                                             ⏐
-#                            ⏐                                             ↓
+#                            ^                                             |
+#                            |                                             |
+#                            |                                             |
+#                     decode |                                             | <store to database>              
+#                            |                                             |
+#                            |                                             |
+#                            |                                             v
 #                          value                                        SQLite3
-#                       returned by ←⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯ internal
+#                       returned by <---------------------------------- internal
 #                       SQLite3 gem       <read from database>       representation
 
 
