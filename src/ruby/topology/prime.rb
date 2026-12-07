@@ -1,29 +1,15 @@
 # encoding: ASCII-8BIT
 
-
-
-# `encode` and `decode` are not necessarily each other's inverse operation, but the following diagram should
-# commute up to isomorphism:
-#
-#
-#                         object                   encode               `Literal`
-#                      that `encode` -----------------------------------> Ruby
-#                         accepts                                        object  
-#                            ^                                             |
-#                            |                                             |
-#                            |                                             |
-#                     decode |                                             | <store to database>              
-#                            |                                             |
-#                            |                                             |
-#                            |                                             v
-#                          value                                        SQLite3
-#                       returned by <---------------------------------- internal
-#                       SQLite3 gem       <read from database>       representation
-
+# todo: I think it would ultimately be better make PrimeType be a type constructor rather than an abstract class. Maybe
+# I can change it later on.
 
 class PrimeType
 
-	attr_reader :ruby_binding_class, :name
+	attr_reader :binding_class, :name, :sql_literal_type
+	alias_method :to_s, :name
+	alias_method :inspect, :name
+	def extraction_class = @sql_literal_type.extraction_class
+
 	def encode(object); raise NotImplementedError; end
 	def decode(object); raise NotImplementedError; end
 	def transcode(encoded_object, type); raise NotImplementedError; end
@@ -32,10 +18,9 @@ class PrimeType
 	undef dup
 
 class << self
-
 	undef allocate
 
-	def new name:, binds_to:, sql_literal_type:, encode:, decode:, transcode:
+	def new name:, binds_to:, sql_literal_type:, encode:, decode:, transcode:, convert:
 
 		if name.instance_of? String
 			name = name.to_sym
@@ -57,46 +42,50 @@ class << self
 		raise TypeError if not sql_literal_type.instance_of? Class
 		raise ArgumentError if not sql_literal_type.include? Literal
 
-		raise TypeError if not transcode.instance_of? Hash
-		transcode.each do |type_name, proc|
+		->(type_name, proc) do
 			raise TypeError if not type_name.instance_of Symbol
 			raise ArgumentError if not type_name.match?(/\A[A-Z][a-zA-Z0-9_]*\z/)
-
 			raise TypeError if not proc.instance_of Proc
 			raise ArgumentError if proc.arity != 1
+		end.then do |check|
+			raise TypeError if not transcode.instance_of? Hash
+			transcode.each(&check)
+			raise TypeError if not convert.instance_of? Hash
+			convert.each(&check)
 		end
 
 		const_set(name, super).instance_exec do
-			attr_reader :name, :ruby_binding_class
 			@name = name
-			@ruby_binding_class = binds_to
+			@binding_class = binding_class
 			@sql_literal_type = sql_literal_type
-			alias_method :to_s, :name
-			alias_method :inspect, :name
-
 
 			define_method :encode do
-				raise TypeError if not it.instance_of? binds_to
-				encode[it].tap { raise TypeError if not it.instance_of? sql_literal_type }.bin!
+				raise TypeError if not it.instance_of? @binding_class
+				encode[it].tap { raise TypeError if not it.instance_of? @sql_literal_type }
 			end
-
-			extraction_class = sql_literal_type.extraction_class
-			define_method(:extraction_class) { extraction_class }
 
 			define_method :decode do
-				raise TypeError if not it.instance_of? sql_literal_type
-				decode[it.bin].tap { raise TypeError if not it.instance_of? binds_to }
+				raise TypeError if not it.instance_of? self.extraction_class
+				decode[it].tap { raise TypeError if not it.instance_of? @binding_class }
 			end
 
-			define_method :transcode do |encoded_object, to: |
-				raise TypeError if not encoded_object.instance_of? extraction_class
-				return encoded_object.dup if to == self
-
+			define_method :transcode do |extracted_object, to:|
+				raise TypeError if not extracted_object.instance_of? self.extraction_class
 				raise TypeError if not to.instance_of? PrimeType
-				raise NotImplementedError if not transcode.include? to
-
-				transcode[to].call(encoded_object).tap { raise TypeError if not it.instance_of? String }.bin!
+				if transcode.include? to.name
+					return transcode[to].call(extracted_object)
+						.tap { raise TypeError if not it.instance_of? to.sql_literal_type }
+				end
+				self.decode(extracted_object) .then { self.convert it, to: to } .then { to.encode it }
 			end
+
+			define_method :convert do |operand, to:|
+				raise TypeError if not operand.instance_of? @binding_class
+				raise TypeError if not to.instance_of? PrimeType
+				raise NotImplementedError if not convert.include? to.name
+				convert[to].call(operand).tap { raise TypeError if not it.instance_of? to.binding_type }
+			end
+
 			freeze
 		end
 	end

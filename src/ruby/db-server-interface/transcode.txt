@@ -1,0 +1,63 @@
+
+For all instances `x` of the extraction class and all pairs of PrimeTypes `Ta` and `Tb`, `transcode` should be
+extensionally equal to:
+
+```ruby
+Ta.decode(x)
+	.then { Ta.convert it, Tb }
+	.then { Tb.encode it }
+```
+
+This method is particularly useful during the process of converting data in the database to a different
+type. Here's the basic idea. You could use this procedure for converting each value in the database:
+
+     Step 1: Read the value from the database.
+
+     Step 2: Pass the result of step 1 to this type's `decode` method.
+
+     Step 3: Pass the result of step 2 to this type's `convert` method.
+
+     Step 4: Pass the result of step 3 to the target type's `encode` method.
+
+     Step 5: Place the result of step 4 into a(n) SQL statement.
+
+     Step 6: Pass the statement to `Database.execute`.
+
+But there may be many pairs of types for which there exists a shortcut between the end of step 1 and the beginning of
+step 5. For example, if you want to convert an integer that represents a 32-bit RGBa value to a string of the form
+"rgba(<R>, <G>, <B>, <A>)", there's no need to go to the trouble of decoding the value to an instance of the binding
+class and then converting it and then encoding it. You could just do something like:
+
+```ruby
+	'rgba(%s, %s, %s, %s)' % [
+		x[31..24],
+		x[23..16],
+		x[15..8],
+		x[7..0]
+	].then { Literal::String[it] }
+```
+
+The `transcode` method allows you to employ such shortcuts.
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+```
+                      valid instance                encode                 `Literal`
+                        instance of ---------------------------------------> Ruby
+                       binding class                                        object  
+                             ^                                                |
+                             |              `encode` and `decode`             |
+                             |             are not necessarily each           |
+                      decode |            other's inverse operation,          | <store to database>
+                             |             but this diagram should            |
+                             |            commute up to isomorphism.          |
+                             |                                                v
+                         instance of                                       SQLite3
+                      extraction class <---------------------------------- internal
+                      (returned by the       <read from database>       representation
+                       SQLite3 module)
+```
+
+
+=end
