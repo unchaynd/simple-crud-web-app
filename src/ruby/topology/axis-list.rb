@@ -14,8 +14,8 @@ class AxisList < Hash
 	alias each_axis each_value
 	alias include? has_value?
 
-	undef clone
-	undef dup
+	def dup = self
+	alias clone dup
 
 	def initialize(*init_axes)
 		raise ArgumentError if init_axes.empty?

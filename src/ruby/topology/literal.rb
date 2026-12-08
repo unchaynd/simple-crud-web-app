@@ -2,7 +2,21 @@
 require_relative '../aux/string'
 using StringAux
 
-Literal = Module.new do
+module Literal
+class << self
+
+	class Abstraction
+		attr_reader :intern
+
+		alias to_sql string
+		alias to_s string
+
+		def inspect = format('%p[%p]', self.class, @string)
+		def dup = super.freeze
+		alias clone dup
+
+
+	end
 
 	make_sql_literal_class = -> (extraction_class, &conversion) do
 		Class.new do
@@ -13,8 +27,8 @@ Literal = Module.new do
 			alias to_s string
 
 			def inspect = format('%p[%p]', self.class, @string)
-			def clone = super.freeze
 			def dup = super.freeze
+			alias clone dup
 
 			define_method :initialize do |object|
 				@string = conversion[object].bin!.freeze
@@ -62,5 +76,5 @@ Literal = Module.new do
 		'NULL'
 	end
 
-	def self.included = raise RuntimeError
-end
+	def included = raise RuntimeError
+end; end

@@ -1,12 +1,6 @@
 
-For all instances `x` of the extraction class and all pairs of PrimeTypes `Ta` and `Tb`, `transcode` should be
-extensionally equal to:
-
-```ruby
-Ta.decode(x)
-	.then { Ta.convert it, Tb }
-	.then { Tb.encode it }
-```
+For all instances `x` of the extraction class and all pairs of PrimeTypes `Ta` and `Tb`, `Ta.transcode(x, to: Tb)`
+should be extensionally equal to `Ta.new(x).convert_to(Tb).to_literal`
 
 This method is particularly useful during the process of converting data in the database to a different
 type. Here's the basic idea. You could use this procedure for converting each value in the database:
@@ -39,8 +33,9 @@ class and then converting it and then encoding it. You could just do something l
 
 The `transcode` method allows you to employ such shortcuts.
 
-
 ------------------------------------------------------------------------------------------------------------------------
+
+TODO: This diagram needs updated.
 
 ```
                       valid instance                encode                 `Literal`
