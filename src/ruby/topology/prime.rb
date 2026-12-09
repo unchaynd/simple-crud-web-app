@@ -8,49 +8,34 @@
 # construct terms instead of recursively constructing subclasses of themselves.
 
 class PrimeType
-
-	attr_reader :intern
-
-	def initialize(object) = raise NotImplementedError
-	def encode(object) = raise NotImplementedError
-	def convert(to:) = raise NotImplementedError
-	def transcode(to:) = raise NotImplementedError
-
-	def dup = self
-	alias clone dup
-
 class << self
 
-	def extraction_class = raise NotImplementedError
+	instance_initialize = -> (name, binding_class, sql_literal_type, decode, to_literal, transcode, conversions) do
 
-	init_self = -> (binding_class, sql_literal_type, decode, to_literal, transcode, conversions) do
-		class << self
-
-			# FIXME: the subclass's `::new` needs to be defined here, otherwise it just inherits PrimeType's `::new`.
-
-			attr_reader :binding_class, :sql_literal_type
-			def extraction_class = @sql_literal_type.extraction_class
-
-			def transcode(value, to:)
-				raise TypeError if not (to.instance_of?(Class) and to.superclass == Abstraction)
-				key = to.name.to_sym
-				return new(value) .convert_to(to) .to_literal if not transcode.include? key
-
-				transcode[key] .call(value) .tap { raise TypeError if not it.instance_of? prime_type.sql_literal_type }
-			end
-		end
-
+		singleton_class.attr_reader :binding_class, :sql_literal_type
 		@binding_class = binding_class
 		@sql_literal_type = sql_literal_type
 
+		def self.allocate = Class.instance_method(:allocate).unbind.bind_call(self)
+		def self.new(value) = Class.instance_method(:new).unbind.bind_call(self)
+		def self.extraction_class = @sql_literal_type.extraction_class
+		singleton_class.define_method :transcode do |value, to:|
+			raise TypeError if not (to.instance_of?(Class) and to.superclass == Abstraction)
+			key = to.name.to_sym
+			return new(value).convert_to(to).to_literal if not transcode.include? key
+			transcode[key].call(value).tap { raise TypeError if not it.instance_of? to.sql_literal_type }
+		end
+
+		attr_reader :intern
+
 		define_method :initialize do |value|
 			raise TypeError if not value.instance_of? self.class.extraction_class
-			@intern = decode[value] .tap { raise TypeError if not it.instance_of? self.class.binding_class } .freeze
+			@intern = decode[value].tap { raise TypeError if not it.instance_of? self.class.binding_class }.freeze
 			freeze
 		end
 
 		define_method :to_literal do
-			encode[@intern].tap { raise TypeError if not it.instance_of? self.class.sql_literal_type }
+			to_literal[@intern].tap { raise TypeError if not it.instance_of? self.class.sql_literal_type }
 		end
 
 		define_method :convert_to do |prime_type|
@@ -60,12 +45,16 @@ class << self
 			conversions[key] .call(@intern) .tap { raise TypeError if not it.instance_of? prime_type }
 		end
 
+		def dup = super.freeze
+		alias clone dup
+
+		PrimeType.const_set name, self
 		freeze
 	end
 
 	define_singleton_method :new do |name:, binds_to:, sql_literal_type:, decode:, to_literal:, transcode:, convert_to:|
 
-		raise NameError if const_defined?(name, false) ## This method should catch type errors.
+		raise NameError if const_defined?(name, false) ## This method should catch type/argument errors.
 		name = name.to_sym if name.instance_of? String
 
 		raise TypeError if not binds_to.instance_of? Class
@@ -75,7 +64,7 @@ class << self
 			raise ArgumentError if it.arity != 1
 		end
 
-		proc_check[encode]
+		proc_check[to_literal]
 		proc_check[decode]
 
 		raise TypeError if not (
@@ -88,10 +77,9 @@ class << self
 				.each_value(&proc_check)
 		end
 
-		Class.new(self).then do
-			it.class_exec(binds_to, sql_literal_type, decode, to_literal, transcode, convert_to, &init_self)
-			const_set name, it
-		end
+		Class.new(self).class_exec(
+			name, binds_to, sql_literal_type, decode, to_literal, transcode, convert_to, &instance_initialize
+		)
 	end
 
 end; end
