@@ -28,7 +28,7 @@ class and then converting it and then encoding it. You could just do something l
 		x[23..16],
 		x[15..8],
 		x[7..0]
-	].then { Literal::String[it] }
+	].then { SQLite3::StringLiteral[it] }
 ```
 
 The `transcode` method allows you to employ such shortcuts.
@@ -38,10 +38,10 @@ The `transcode` method allows you to employ such shortcuts.
 TODO: This diagram needs updated.
 
 ```
-                      valid instance                encode                 `Literal`
-                        instance of ---------------------------------------> Ruby
-                       binding class                                        object  
-                             ^                                                |
+                        `PrimeType`                 encode                 `Literal`
+                        Ruby object ---------------------------------------> Ruby
+                             ^                                              object  
+                             |                                                |
                              |              `encode` and `decode`             |
                              |             are not necessarily each           |
                       decode |            other's inverse operation,          | <store to database>
